@@ -3,6 +3,12 @@ class ApiService {
     this.baseUrl = baseUrl;
   }
 
+  async getCategoryById(id) {
+    const res = await fetch(`${this.baseUrl}/categories/${id}`);
+    if (!res.ok) throw new Error("Error al obtener la categoría");
+    return await res.json();
+  }
+
   async getCategories() {
     const res = await fetch(`${this.baseUrl}/categories`);
     if (!res.ok) throw new Error("Error al obtner las categorias");

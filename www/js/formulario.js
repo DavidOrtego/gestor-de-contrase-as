@@ -13,6 +13,7 @@ const inputPassword = document.getElementById("sitio-password");
 const inputUrl = document.getElementById("sitio-url");
 const btnCancelar = document.getElementById("btn-cancelar");
 const btnGenerarPassword = document.getElementById("btn-generar-pass")
+const nombreCategoria = document.getElementById("nombre-categoria");
 
 btnCancelar.addEventListener("click", () => {
   window.location.href = "index.html";
@@ -60,3 +61,13 @@ formSitio.addEventListener("submit", async (evento) => {
         console.error(error);
     }
 });
+
+async function mostrarNombreCategoria() {
+  try {
+    const categoria = await api.getCategoryById(categoryId);
+    nombreCategoria.textContent = categoria.name;
+  } catch (error) {
+    console.error("Error al cargar el nombre de la categoría:", error);
+  }
+}
+mostrarNombreCategoria();
