@@ -80,7 +80,9 @@ formSitio.addEventListener("submit", async (evento) => {
 async function mostrarNombreCategoria() {
   try {
     const categoria = await api.getCategoryById(categoryId);
-    nombreCategoria.textContent = categoria.name;
+    const iconos = JSON.parse(localStorage.getItem("categoryIcons") || "{}");
+    const icono = iconos[categoria.id] || "📁";
+    nombreCategoria.textContent = `${icono} ${categoria.name}`;
   } catch (error) {
     Swal.fire({
       icon: "error",

@@ -2,12 +2,30 @@ const listaCategorias = document.getElementById("lista-categorias");
 const modalCategoria = document.getElementById("modal-categoria");
 const formCategoria = document.getElementById("form-categoria");
 const inputNombre = document.getElementById("nombre-categoria");
+const selectIcono = document.getElementById("icono-categoria");
 const botonAbrirModal = document.getElementById("boton-añadir-categoria");
 const botonCancelar = document.getElementById("boton-cancelar-cat");
 const tablaLugares = document.getElementById("lugares");
 const botonAñadirSitio = document.getElementById("boton-añadir-sitio");
 
+const ICONOS_KEY = "categoryIcons";
 let categoriaSeleccionadaId = null;
+
+function obtenerIconosCategorias() {
+  return JSON.parse(localStorage.getItem(ICONOS_KEY) || "{}");
+}
+
+function guardarIconoCategoria(catId, icono) {
+  const iconos = obtenerIconosCategorias();
+  iconos[catId] = icono;
+  localStorage.setItem(ICONOS_KEY, JSON.stringify(iconos));
+}
+
+function eliminarIconoCategoria(catId) {
+  const iconos = obtenerIconosCategorias();
+  delete iconos[catId];
+  localStorage.setItem(ICONOS_KEY, JSON.stringify(iconos));
+}
 
 //ejecuta las funcion al cargar
 document.addEventListener("DOMContentLoaded", () => {
@@ -16,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
   //mostar el modal
   botonAbrirModal.addEventListener("click", () => {
     inputNombre.value = "";
+    selectIcono.value = "📁";
     modalCategoria.showModal();
   });
   //cerrar el modal
@@ -44,11 +63,18 @@ async function cargarCategorias() {
   try {
     //llama a la funcion y la guarda en const
     const categorias = await api.getCategories();
+    const iconos = obtenerIconosCategorias();
     listaCategorias.innerHTML = "";
     // Crea la lista
     categorias.forEach((categoria) => {
       const li = document.createElement("li");
+
+      const icono = document.createElement("span");
+      icono.classList.add("icono-categoria");
+      icono.textContent = iconos[categoria.id] || "📁";
+
       const nombre = document.createElement("span");
+      nombre.classList.add("nombre-categoria");
       nombre.textContent = categoria.name;
 
       const botonEli = document.createElement("button");
@@ -69,6 +95,7 @@ async function cargarCategorias() {
         if (resultado.isConfirmed) {
           try {
             await api.deleteCategory(categoria.id);
+            eliminarIconoCategoria(categoria.id);
             if (categoriaSeleccionadaId === categoria.id) {
               categoriaSeleccionadaId = null;
               tablaLugares.innerHTML = "";
@@ -94,6 +121,7 @@ async function cargarCategorias() {
         li.classList.add("seleccionada");
         cargarSitios(categoria.id);
       });
+      li.appendChild(icono);
       li.appendChild(nombre);
       li.appendChild(botonEli);
       listaCategorias.appendChild(li);
@@ -126,7 +154,8 @@ async function crearCategoria(evento) {
   }
 
   try {
-    await api.createCategory(nombre);
+    const nuevaCategoria = await api.createCategory(nombre);
+    guardarIconoCategoria(nuevaCategoria.id, selectIcono.value);
     modalCategoria.close();
     cargarCategorias();
   } catch (error) {
