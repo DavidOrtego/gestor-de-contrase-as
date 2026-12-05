@@ -1,29 +1,75 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Document</title>
-</head>
-<body>
-  <main>
-    <ul></ul>
-  </main>
-  <script>
-    let drawData = (data) => {
-      data.forEach(category => {
-        let parent = document.getElementsByTagName('ul')[0]
-        let child = document.createElement('li')
-        // child.innerText = JSON.stringify(category)
-        child.innerText = category.name
-        parent.appendChild(child)
-      })
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Menu Principal</title>
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <header class="header-main">
+      <h1>Gestor Contraseñas</h1>
+      <div class="botones-añadir">
+        <button class="boton-añadir-categoria" id="boton-añadir-categoria">
+          Añadir Categoria
+        </button>
+        <button class="boton-añadir-sitio" id="boton-añadir-sitio">
+          añadir Sitio
+        </button>
+      </div>
+    </header>
 
-    fetch("http://localhost:3000/categories")
-      .then(res => res.json())
-      .then(data => drawData(data))
-  </script>
-</body>
+    <section class="contenedor">
+
+      <aside class="tabla-categorias">
+        <h1>Categorias</h1>
+        <ul class="lista-categorias" id="lista-categorias">
+        </ul>
+      </aside>
+
+      <main class="principal">
+        <table class="tabla-principal">
+          <thead>
+            <tr>
+              <th>Sitio</th>
+              <th>User</th>
+              <th>Password</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="lugares"></tbody>
+        </table>
+      </main>
+    </section>
+
+
+    <dialog id="modal-categoria">
+      <form method="dialog" id="form-categoria">
+        <h3>Nueva categoría</h3>
+        <label for="nombre-categoria">Nombre:</label>
+        <input
+          type="text"
+          id="nombre-categoria"
+          required
+          placeholder="Nombre de categoría"
+        />
+        <label for="icono-categoria">Icono:</label>
+        <select id="icono-categoria">
+          <option value="📁">📁 General</option>
+          <option value="📧">📧 Correo</option>
+          <option value="🏦">🏦 Bancos</option>
+          <option value="📱">📱 Redes Sociales</option>
+          <option value="🛒">🛒 Compras</option>
+          <option value="🎮">🎮 Juegos</option>
+        </select>
+        <div class="acciones-modal">
+          <button type="button" id="boton-cancelar-cat">Cancel</button>
+          <button type="submit" id="boton-guardar-cat">OK</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="js/api.js"></script>
+    <script src="js/index.js"></script>
+  </body>
 </html>
