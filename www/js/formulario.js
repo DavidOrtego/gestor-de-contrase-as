@@ -1,9 +1,14 @@
 const params = new URLSearchParams(window.location.search);
 const categoryId = params.get("categoryId");
 
-if(!categoryId) {
-    alert("No se encontrado categoria");
-    window.location.href = "index.html"
+if (!categoryId) {
+    Swal.fire({
+        icon: "error",
+        title: "Categoría no encontrada",
+        text: "Debes seleccionar una categoría primero.",
+    }).then(() => {
+        window.location.href = "index.html";
+    });
 }
 
 const formSitio = document.getElementById("form-sitio");
@@ -55,9 +60,19 @@ formSitio.addEventListener("submit", async (evento) => {
 
     try {
         await api.createSite(nuevoSitio);
+        await Swal.fire({
+            icon: "success",
+            title: "¡Sitio guardado!",
+            timer: 1500,
+            showConfirmButton: false,
+        });
         window.location.href = "index.html";
-    }catch(error){
-        alert("error al crear el sitio")
+    } catch (error) {
+        Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "No se pudo crear el sitio.",
+        });
         console.error(error);
     }
 });
@@ -67,7 +82,14 @@ async function mostrarNombreCategoria() {
     const categoria = await api.getCategoryById(categoryId);
     nombreCategoria.textContent = categoria.name;
   } catch (error) {
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: "No se pudo cargar la categoría.",
+    });
     console.error("Error al cargar el nombre de la categoría:", error);
   }
 }
-mostrarNombreCategoria();
+if (categoryId) {
+  mostrarNombreCategoria();
+}

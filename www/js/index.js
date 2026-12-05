@@ -29,7 +29,11 @@ document.addEventListener("DOMContentLoaded", () => {
   const botonAñadirSitio = document.getElementById("boton-añadir-sitio");
   botonAñadirSitio.addEventListener("click", () => {
     if (!categoriaSeleccionadaId) {
-      alert("Selecciona primero una categoría.");
+      Swal.fire({
+        icon: "warning",
+        title: "Atención",
+        text: "Selecciona primero una categoría.",
+      });
       return;
     }
     window.location.href = `formulario.html?categoryId=${categoriaSeleccionadaId}`;
@@ -37,39 +41,71 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 async function cargarCategorias() {
-  //llama a la funcion y la guarda en const
-  const categorias = await api.getCategories();
-  listaCategorias.innerHTML = "";
-  // Crea la lista
-  categorias.forEach((categoria) => {
-    const li = document.createElement("li");
-    const nombre = document.createElement("span");
-    nombre.textContent = categoria.name;
+  try {
+    //llama a la funcion y la guarda en const
+    const categorias = await api.getCategories();
+    listaCategorias.innerHTML = "";
+    // Crea la lista
+    categorias.forEach((categoria) => {
+      const li = document.createElement("li");
+      const nombre = document.createElement("span");
+      nombre.textContent = categoria.name;
 
-    const botonEli = document.createElement("button");
-    botonEli.textContent = "❌";
+      const botonEli = document.createElement("button");
+      botonEli.textContent = "❌";
 
-    // evento que elimina categoria
-    botonEli.addEventListener("click", async (evento) => {
-      evento.stopPropagation();
-      await api.deleteCategory(categoria.id);
-      cargarCategorias();
-      cargarSitios();
-    });
+      // evento que elimina categoria
+      botonEli.addEventListener("click", async (evento) => {
+        evento.stopPropagation();
+        const resultado = await Swal.fire({
+          title: "¿Eliminar categoría?",
+          text: `¿Seguro que deseas eliminar "${categoria.name}"?`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, eliminar",
+          cancelButtonText: "Cancelar",
+        });
 
-    //mostar sitos al pulsar categoria
-    li.addEventListener("click", async () => {
-      categoriaSeleccionadaId = categoria.id;
-      document.querySelectorAll("#lista-categorias li").forEach((item) => {
-        item.classList.remove("seleccionada");
+        if (resultado.isConfirmed) {
+          try {
+            await api.deleteCategory(categoria.id);
+            if (categoriaSeleccionadaId === categoria.id) {
+              categoriaSeleccionadaId = null;
+              tablaLugares.innerHTML = "";
+            }
+            cargarCategorias();
+          } catch (error) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "No se pudo eliminar la categoría.",
+            });
+            console.error(error);
+          }
+        }
       });
-      li.classList.add("seleccionada");
-      cargarSitios(categoria.id);
-    })
-    li.appendChild(nombre);
-    li.appendChild(botonEli);
-    listaCategorias.appendChild(li);
-  });
+
+      //mostar sitos al pulsar categoria
+      li.addEventListener("click", async () => {
+        categoriaSeleccionadaId = categoria.id;
+        document.querySelectorAll("#lista-categorias li").forEach((item) => {
+          item.classList.remove("seleccionada");
+        });
+        li.classList.add("seleccionada");
+        cargarSitios(categoria.id);
+      });
+      li.appendChild(nombre);
+      li.appendChild(botonEli);
+      listaCategorias.appendChild(li);
+    });
+  } catch (error) {
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: "No se pudieron cargar las categorías.",
+    });
+    console.error(error);
+  }
 }
 
 async function crearCategoria(evento) {
@@ -78,72 +114,115 @@ async function crearCategoria(evento) {
   //quitar espacios vacios y valida que no sea vacio
   const nombre = inputNombre.value.trim();
   if (!nombre) {
-    alert("Nombre obligatorio");
+    modalCategoria.close();
+    await Swal.fire({
+      icon: "warning",
+      title: "Nombre obligatorio",
+      text: "Introduce un nombre válido para la categoría.",
+    });
+    modalCategoria.showModal();
+    inputNombre.focus();
     return;
   }
-  await api.createCategory(nombre);
 
-  modalCategoria.close();
-  cargarCategorias();
+  try {
+    await api.createCategory(nombre);
+    modalCategoria.close();
+    cargarCategorias();
+  } catch (error) {
+    modalCategoria.close();
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: "No se pudo crear la categoría.",
+    });
+    console.error(error);
+  }
 }
 
 async function cargarSitios(catId) {
-  const sitios = await api.getSitesByCategory(catId);
-  tablaLugares.innerHTML = "";
+  try {
+    const sitios = await api.getSitesByCategory(catId);
+    tablaLugares.innerHTML = "";
 
-  sitios.forEach((sitio) => {
-    const tr = document.createElement("tr");
+    sitios.forEach((sitio) => {
+      const tr = document.createElement("tr");
 
-    const sites = document.createElement("td");
-    sites.textContent = sitio.name;
+      const sites = document.createElement("td");
+      sites.textContent = sitio.name;
 
-    const user = document.createElement("td");
-    user.textContent = sitio.user;
+      const user = document.createElement("td");
+      user.textContent = sitio.user;
 
-    const password = document.createElement("td");
-    password.textContent = "*********"; //ocultar contraseña
-    password.style.cursor = "pointer";
+      const password = document.createElement("td");
+      password.textContent = "*********"; //ocultar contraseña
+      password.style.cursor = "pointer";
 
-    let visible = false; // cuando haces click muestra la contraseña
-    password.addEventListener("click", () => {
-      visible = !visible;
-      password.textContent = visible ? sitio.password : "*********";
+      let visible = false; // cuando haces click muestra la contraseña
+      password.addEventListener("click", () => {
+        visible = !visible;
+        password.textContent = visible ? sitio.password : "*********";
+      });
+
+      const acciones = document.createElement("td");
+
+      const botonUrl = document.createElement("button");
+      botonUrl.textContent = "🔗";
+      botonUrl.title = "Ir al sitio";
+      botonUrl.addEventListener("click", () => {
+        window.open(sitio.url, "_blank");
+      });
+
+      const botonEditar = document.createElement("button");
+      botonEditar.textContent = "✏️";
+      botonEditar.title = "Modificar sitio";
+      botonEditar.addEventListener("click", () => {
+        window.location.href = `formulario.html?categoryId=${catId}&siteId=${sitio.id}`;
+      });
+
+      const botonEliminar = document.createElement("button");
+      botonEliminar.textContent = "🗑️";
+      botonEliminar.title = "Eliminar sitio";
+      botonEliminar.addEventListener("click", async () => {
+        const resultado = await Swal.fire({
+          title: "¿Eliminar sitio?",
+          text: `¿Seguro que deseas eliminar "${sitio.name}"?`,
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonText: "Sí, eliminar",
+          cancelButtonText: "Cancelar",
+        });
+
+        if (resultado.isConfirmed) {
+          try {
+            await api.deleteSite(sitio.id);
+            cargarSitios(catId);
+          } catch (error) {
+            Swal.fire({
+              icon: "error",
+              title: "Error",
+              text: "No se pudo eliminar el sitio.",
+            });
+            console.error(error);
+          }
+        }
+      });
+      acciones.appendChild(botonUrl);
+      acciones.appendChild(botonEditar);
+      acciones.appendChild(botonEliminar);
+
+      tr.appendChild(sites);
+      tr.appendChild(user);
+      tr.appendChild(password);
+      tr.appendChild(acciones);
+      tablaLugares.appendChild(tr);
     });
-
-    const acciones = document.createElement("td");
-
-    const botonUrl = document.createElement("button");
-    botonUrl.textContent = "🔗";
-    botonUrl.title = "Ir al sitio";
-    botonUrl.addEventListener("click", () => {
-      window.open(sitio.url, "_blank");
+  } catch (error) {
+    Swal.fire({
+      icon: "error",
+      title: "Error",
+      text: "No se pudieron cargar los sitios.",
     });
-
-    const botonEditar = document.createElement("button");
-    botonEditar.textContent = "✏️";
-    botonEditar.title = "Modificar sitio";
-    botonEditar.addEventListener("click", () => {
-      window.location.href = `formulario.html?categoryId=${catId}&siteId=${sitio.id}`;
-    });
-
-    const botonEliminar = document.createElement("button");
-    botonEliminar.textContent = "🗑️";
-    botonEliminar.title = "Eliminar sitio";
-    botonEliminar.addEventListener("click", async () => {
-      if (confirm(`¿Seguro que deseas eliminar "${sitio.name}"?`)) {
-        await api.deleteSite(sitio.id);
-        cargarSitios(catId);
-      }
-    });
-    acciones.appendChild(botonUrl);
-    acciones.appendChild(botonEditar);
-    acciones.appendChild(botonEliminar);
-
-    tr.appendChild(sites);
-    tr.appendChild(user);
-    tr.appendChild(password);
-    tr.appendChild(acciones);
-    tablaLugares.appendChild(tr);
-  });
-  
+    console.error(error);
+  }
 }
